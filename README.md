@@ -557,10 +557,10 @@ Potential improvements for future versions include:
 **Deployment:** Amazon EC2
 
 **Project Members:** abhinay(25AK1A0401)
-                  ** bhavana(25AK1A0421)
-                  ** bharani(25AK1A0419)
-                  ** hasini(25AK1A0455)
-                  ** jathin(25AK1A0466)
+                     bhavana(25AK1A0421)
+                     bharani(25AK1A0419)
+                     hasini(25AK1A0455)
+                     jathin(25AK1A0466)
                   
 **project group number:** 3rd group
 ---
