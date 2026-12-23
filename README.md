@@ -566,7 +566,7 @@ Potential improvements for future versions include:
                      
                      K.HASINI(25AK1A0455)
                      
-                     T.S.C.JATHIN VENKAT(25AK1A0466)
+                     T.S.C.JATHIN(25AK1A0466)
                   
 **project group number:** 3rd group
 ---
