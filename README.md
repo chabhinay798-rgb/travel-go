@@ -6,8 +6,14 @@
 
 ## Application Preview
 
+<h2 align="center">Application Preview</h2>
+
 <p align="center">
-  <img src="docs/screenshots/travel-go-homepage.png" alt="Travel Go Homepage" width="100%">
+  <img
+    src="data:image/png;base64,PASTE_BASE64_IMAGE_DATA_HERE"
+    alt="Travel Go Homepage"
+    width="100%"
+  />
 </p>
 
 <p align="center">
