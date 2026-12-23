@@ -6,15 +6,7 @@
 
 ## Application Preview
 
-<h2 align="center">Application Preview</h2>
-
-<p align="center">
-  <img
-    src="static/images/travel-go-homepage.png"
-    alt="Travel Go Homepage"
-    width="100%"
-  />
-</p>
+![Travel Go Homepage](static/image.png)
 
 <p align="center">
   <em>Travel Go — Unified Multi-Modal Travel Booking Platform</em>
