@@ -556,7 +556,9 @@ Potential improvements for future versions include:
 
 **Deployment:** Amazon EC2
 
-**Project Members:** abhinay(25AK1A0401)
+**Project Members:**
+
+                     abhinay(25AK1A0401)
 
                      bhavana(25AK1A0421)
                      
