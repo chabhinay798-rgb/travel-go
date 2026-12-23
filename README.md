@@ -6,19 +6,13 @@
 
 ## Application Preview
 
-<h2 align="center">Application Preview</h2>
+\<p align="center">
+&#x20; \<img src="docs/screenshots/travel-go-homepage.png" alt="Travel Go Homepage" width="100%">
+\</p>
 
-<p align="center">
-  <img
-    src="data:image/png;base64,PASTE_BASE64_IMAGE_DATA_HERE"
-    alt="Travel Go Homepage"
-    width="100%"
-  />
-</p>
-
-<p align="center">
-  <em>Travel Go — Unified Multi-Modal Travel Booking Platform</em>
-</p>
+\<p align="center">
+&#x20; \<em>Travel Go — Unified Multi-Modal Travel Booking Platform\</em>
+\</p>
 
 ---
 
@@ -47,15 +41,15 @@ Travel Go solves this with a unified cloud booking platform on AWS using DynamoD
 
 ## 4. Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Backend | Python 3.12, Flask 3, Werkzeug Security, Gunicorn |
-| AWS SDK | Boto3, Botocore |
-| Frontend | HTML5, Vanilla CSS3, Vanilla JavaScript (Fetch API) |
-| Database | Amazon DynamoDB (AWS Mode) / `instance/demo_data.json` (Local Demo Mode) |
-| Notifications | Amazon SNS Email Topic (AWS Mode) / Local SNS Simulator (Demo Mode) |
-| Security | AWS IAM Roles & EC2 Instance Profile (no hardcoded keys) |
-| Hosting | Amazon EC2 (Ubuntu 24.04 / Amazon Linux 2023) |
+| Layer         | Technology                                                               |
+| ------------- | ------------------------------------------------------------------------ |
+| Backend       | Python 3.12, Flask 3, Werkzeug Security, Gunicorn                        |
+| AWS SDK       | Boto3, Botocore                                                          |
+| Frontend      | HTML5, Vanilla CSS3, Vanilla JavaScript (Fetch API)                      |
+| Database      | Amazon DynamoDB (AWS Mode) / `instance/demo_data.json` (Local Demo Mode) |
+| Notifications | Amazon SNS Email Topic (AWS Mode) / Local SNS Simulator (Demo Mode)      |
+| Security      | AWS IAM Roles & EC2 Instance Profile (no hardcoded keys)                 |
+| Hosting       | Amazon EC2 (Ubuntu 24.04 / Amazon Linux 2023)                            |
 
 ## 5. Project Folder Structure
 
@@ -128,12 +122,12 @@ When `TRAVELGO_MODE=demo` (or when `auto` detects no AWS credentials/tables), `T
 
 ## 7. DynamoDB Table Design
 
-| Table Name | Partition Key | Sort Key | Global Secondary Index (GSI) | Purpose |
-|---|---|---|---|---|
-| `travelgo_users` | `user_id` (S) | — | `email-index` (`email` S) | Accounts, salted hashes, role, SNS opt-in |
-| `travelgo_listings` | `listing_id` (S) | — | `mode-index` (`mode` S, `price` N) | Flights, trains, buses, hotels and availability |
-| `travelgo_bookings` | `user_id` (S) | `booking_id` (S) | `booking-id-index` (`booking_id` S) | Trips, passenger details, seats, fare, refund status |
-| `travelgo_notifications` | `user_id` (S) | `notification_id` (S) | — | Audit log of all SNS email alerts |
+| Table Name               | Partition Key    | Sort Key              | Global Secondary Index (GSI)        | Purpose                                              |
+| ------------------------ | ---------------- | --------------------- | ----------------------------------- | ---------------------------------------------------- |
+| `travelgo_users`         | `user_id` (S)    | —                     | `email-index` (`email` S)           | Accounts, salted hashes, role, SNS opt-in            |
+| `travelgo_listings`      | `listing_id` (S) | —                     | `mode-index` (`mode` S, `price` N)  | Flights, trains, buses, hotels and availability      |
+| `travelgo_bookings`      | `user_id` (S)    | `booking_id` (S)      | `booking-id-index` (`booking_id` S) | Trips, passenger details, seats, fare, refund status |
+| `travelgo_notifications` | `user_id` (S)    | `notification_id` (S) | —                                   | Audit log of all SNS email alerts                    |
 
 ### AWS CLI Commands to Create Tables (`ap-south-1`)
 
@@ -316,10 +310,10 @@ http://127.0.0.1:5000
 
 ### Seeded Demo Accounts
 
-| Role | Email | Password |
-|---|---|---|
-| Traveller | `aarav@travelgo.in` | `Travel@123` |
-| Administrator | `admin@travelgo.in` | `Admin@123` |
+| Role          | Email               | Password     |
+| ------------- | ------------------- | ------------ |
+| Traveller     | `aarav@travelgo.in` | `Travel@123` |
+| Administrator | `admin@travelgo.in` | `Admin@123`  |
 
 *These are demo credentials. Change or disable them before production deployment.*
 
@@ -333,11 +327,11 @@ Attach the IAM Instance Profile `TravelGoEC2Role`.
 
 Configure the Security Group to allow:
 
-| Port | Protocol | Purpose |
-|---|---|---|
-| 22 | TCP | SSH (your IP only) |
-| 80 | TCP | HTTP |
-| 443 | TCP | HTTPS |
+| Port | Protocol | Purpose            |
+| ---- | -------- | ------------------ |
+| 22   | TCP      | SSH (your IP only) |
+| 80   | TCP      | HTTP               |
+| 443  | TCP      | HTTPS              |
 
 ### Step 2: Install Runtime Dependencies
 
@@ -471,17 +465,17 @@ For production HTTPS, configure a valid TLS certificate and redirect HTTP traffi
 
 ## 13. Environment Variable Configuration
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `TRAVELGO_MODE` | `demo` | `demo`, `aws`, or `auto` |
-| `AWS_REGION` | `ap-south-1` | Target AWS region |
-| `DYNAMODB_USERS_TABLE` | `travelgo_users` | Users DynamoDB table |
-| `DYNAMODB_LISTINGS_TABLE` | `travelgo_listings` | Listings DynamoDB table |
-| `DYNAMODB_BOOKINGS_TABLE` | `travelgo_bookings` | Bookings DynamoDB table |
-| `DYNAMODB_NOTIFICATIONS_TABLE` | `travelgo_notifications` | Notifications DynamoDB table |
-| `SNS_TOPIC_ARN` | Empty | SNS topic ARN for email alerts |
-| `FLASK_SECRET_KEY` | Development fallback | Flask session signing secret |
-| `PORT` | `5000` | Server port |
+| Variable                       | Default                  | Purpose                        |
+| ------------------------------ | ------------------------ | ------------------------------ |
+| `TRAVELGO_MODE`                | `demo`                   | `demo`, `aws`, or `auto`       |
+| `AWS_REGION`                   | `ap-south-1`             | Target AWS region              |
+| `DYNAMODB_USERS_TABLE`         | `travelgo_users`         | Users DynamoDB table           |
+| `DYNAMODB_LISTINGS_TABLE`      | `travelgo_listings`      | Listings DynamoDB table        |
+| `DYNAMODB_BOOKINGS_TABLE`      | `travelgo_bookings`      | Bookings DynamoDB table        |
+| `DYNAMODB_NOTIFICATIONS_TABLE` | `travelgo_notifications` | Notifications DynamoDB table   |
+| `SNS_TOPIC_ARN`                | Empty                    | SNS topic ARN for email alerts |
+| `FLASK_SECRET_KEY`             | Development fallback     | Flask session signing secret   |
+| `PORT`                         | `5000`                   | Server port                    |
 
 ## 14. Testing Instructions
 
@@ -495,15 +489,15 @@ Run automated verification against the running local server.
 
 ### Application Pages
 
-| Page | Route |
-|---|---|
-| Home | `/` |
-| Search | `/search` |
-| Booking | `/book/FLT-101` |
-| Authentication | `/auth` |
-| My Bookings | `/bookings` |
-| Profile | `/profile` |
-| Admin Dashboard | `/admin` |
+| Page            | Route           |
+| --------------- | --------------- |
+| Home            | `/`             |
+| Search          | `/search`       |
+| Booking         | `/book/FLT-101` |
+| Authentication  | `/auth`         |
+| My Bookings     | `/bookings`     |
+| Profile         | `/profile`      |
+| Admin Dashboard | `/admin`        |
 
 ### Booking Workflow Testing
 
@@ -566,6 +560,4 @@ Potential improvements for future versions include:
 
 ---
 
-<p align="center">
-  <strong>Travel Go — Every journey, booked from one quiet place.</strong>
-</p>
+\<p align="center">   \<strong>Travel Go — Every journey, booked from one quiet place.\</strong> \</p>
