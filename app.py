@@ -1832,6 +1832,11 @@ def admin_page():
 # ---------------------------------------------------------------------------
 # System & Health APIs
 # ---------------------------------------------------------------------------
+@app.route("/favicon.ico")
+def favicon():
+    return ("", 204)
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health():
     return jsonify(
