@@ -555,7 +555,13 @@ Potential improvements for future versions include:
 **Notifications:** Amazon SNS
 
 **Deployment:** Amazon EC2
-
+**Project Members:** abhinay(25AK1A0401)
+                  ** bhavana(25AK1A0421)
+                  ** bharani(25AK1A0419)
+                  ** hasini(25AK1A0455)
+                  ** jathin(25AK1A0466)
+**project group number:** 3rd group
 ---
 
 \<p align="center">   \<strong>Travel Go — Every journey, booked from one quiet place.\</strong> \</p>
+
