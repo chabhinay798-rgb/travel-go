@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Travel Go — Unified Travel Booking on AWS{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Book flights, trains, buses, and hotels in one unified platform with instant email alerts via Amazon SNS, DynamoDB persistence, IAM security, and EC2 hosting.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" id="nav-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L19 21l-7-4-7 4 7-19z"/>
+          </svg>
+        </span>
+        <span>Travel <span class="brand-sub">Go</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="{{ url_for('search_page', mode='flight') }}" class="nav-link {% if request.path == '/search' and request.args.get('mode') == 'flight' %}active{% endif %}">Flights</a>
+        <a href="{{ url_for('search_page', mode='train') }}" class="nav-link {% if request.path == '/search' and request.args.get('mode') == 'train' %}active{% endif %}">Trains</a>
+        <a href="{{ url_for('search_page', mode='bus') }}" class="nav-link {% if request.path == '/search' and request.args.get('mode') == 'bus' %}active{% endif %}">Buses</a>
+        <a href="{{ url_for('search_page', mode='hotel') }}" class="nav-link {% if request.path == '/search' and request.args.get('mode') == 'hotel' %}active{% endif %}">Hotels</a>
+        {% if current_user %}
+          <a href="{{ url_for('bookings_page') }}" class="nav-link {% if request.path == '/bookings' %}active{% endif %}">My Bookings</a>
+          <a href="{{ url_for('profile_page') }}" class="nav-link {% if request.path == '/profile' %}active{% endif %}">Profile</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_page') }}" class="nav-link {% if request.path == '/admin' %}active{% endif %}">Admin</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        <span class="mode-chip {% if system_mode == 'aws' %}is-aws{% endif %}" title="Current storage and notification backend">
+          {% if system_mode == 'aws' %}AWS Connected{% else %}Local Demo Mode{% endif %}
+        </span>
+
+        {% if current_user %}
+          <a href="{{ url_for('bookings_page', tab='alerts') }}" class="notif-btn" id="nav-notif-btn" title="Notifications & SNS Alerts" aria-label="Notifications">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="nav-notif-badge" class="notif-badge {% if unread_notifications == 0 %}hidden{% endif %}">{{ unread_notifications if unread_notifications <= 9 else '9+' }}</span>
+          </a>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-logout">Sign out</button>
+        {% else %}
+          <a href="{{ url_for('auth_page', tab='login') }}" class="btn btn-ghost btn-sm" id="nav-signin-link">Sign in</a>
+          <a href="{{ url_for('auth_page', tab='register') }}" class="btn btn-primary btn-sm" id="nav-register-link">Register</a>
+        {% endif %}
+
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="{{ url_for('index') }}" class="brand" style="margin-bottom:10px;">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L19 21l-7-4-7 4 7-19z"/>
+              </svg>
+            </span>
+            <span>Travel <span class="brand-sub">Go</span></span>
+          </a>
+          <p class="muted" style="font-size:0.9rem; max-width:340px; margin:10px 0 0;">
+            One unified cloud platform to compare, book, reschedule, and cancel flights, trains, buses, and hotels with instant email alerts powered by AWS.
+          </p>
+        </div>
+
+        <div>
+          <h4>Travel Modes</h4>
+          <ul>
+            <li><a href="{{ url_for('search_page', mode='flight') }}">Flights</a></li>
+            <li><a href="{{ url_for('search_page', mode='train') }}">Trains</a></li>
+            <li><a href="{{ url_for('search_page', mode='bus') }}">Luxury Buses</a></li>
+            <li><a href="{{ url_for('search_page', mode='hotel') }}">Hotels &amp; Stays</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Account</h4>
+          <ul>
+            <li><a href="{{ url_for('bookings_page') }}">My Bookings</a></li>
+            <li><a href="{{ url_for('bookings_page', tab='alerts') }}">SNS Alert Log</a></li>
+            <li><a href="{{ url_for('profile_page') }}">Profile &amp; Preferences</a></li>
+            <li><a href="{{ url_for('auth_page', tab='register') }}">Create Account</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>AWS Architecture</h4>
+          <ul>
+            <li><span class="muted" style="font-size:0.9rem;">Amazon DynamoDB</span></li>
+            <li><span class="muted" style="font-size:0.9rem;">Amazon SNS Email Alerts</span></li>
+            <li><span class="muted" style="font-size:0.9rem;">IAM Roles &amp; Instance Profile</span></li>
+            <li><span class="muted" style="font-size:0.9rem;">Hosted on Amazon EC2</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Travel Go · Multi-Modal Cloud Travel Booking Platform</span>
+        <span class="mono" style="font-size:0.78rem;">Backend: {% if system_mode == 'aws' %}DynamoDB + SNS (AWS){% else %}Local Demo Mode (instance/demo_data.json){% endif %}</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

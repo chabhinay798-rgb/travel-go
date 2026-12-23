@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+{% block title %}Complete Booking — {{ listing.title }} | Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <span class="tag tag-{{ listing.mode }}">{{ listing.mode }}</span>
+          <span class="mono muted" style="font-size:0.8rem;">{{ listing.code }}</span>
+          <span class="muted" style="font-size:0.84rem;">· {{ listing.operator }}</span>
+        </div>
+        <h1 class="serif" style="font-size:clamp(1.55rem, 2.6vw, 2rem);">{{ listing.title }}</h1>
+        <p class="muted" style="margin:4px 0 0; font-size:0.92rem;">
+          {% if listing.mode == 'hotel' %}
+            {{ listing.location_detail }} · {{ listing.departure_time }} / {{ listing.arrival_time }}
+          {% else %}
+            {{ listing.origin }} → {{ listing.destination }} · {{ listing.departure_time }} – {{ listing.arrival_time }} ({{ listing.duration }})
+          {% endif %}
+        </p>
+      </div>
+      <a href="{{ url_for('search_page', mode=listing.mode) }}" class="btn btn-outline btn-sm">← Back to Search</a>
+    </div>
+  </div>
+</section>
+
+<div class="container booking-layout">
+  <div>
+    {% if not current_user %}
+      <div class="alert-inline info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span>Please sign in or create an account to confirm this booking and receive your SNS email ticket.</span>
+        <a href="{{ url_for('auth_page', tab='login', next=request.full_path) }}" class="btn btn-primary btn-sm">Sign in to Continue</a>
+      </div>
+    {% endif %}
+
+    <div id="booking-error" class="alert-inline hidden" role="alert"></div>
+
+    <!-- Step 1: Dates & Traveller Count -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">1. Trip Dates &amp; Guests</h2>
+        <span class="tag tag-neutral">{{ listing.seats_available }} {% if listing.mode == 'hotel' %}rooms{% else %}seats{% endif %} available</span>
+      </div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="b-date">{% if listing.mode == 'hotel' %}Check-in Date{% else %}Travel Date{% endif %}</label>
+          <input type="date" id="b-date" class="input" value="{{ travel_date }}">
+        </div>
+        {% if listing.mode == 'hotel' %}
+          <div class="field">
+            <label for="b-checkout">Check-out Date</label>
+            <input type="date" id="b-checkout" class="input" value="{{ checkout_date }}">
+          </div>
+        {% else %}
+          <div class="field">
+            <label for="b-class">Cabin / Class</label>
+            <input type="text" id="b-class" class="input" value="{{ listing.category }}" readonly style="background:var(--bg);">
+          </div>
+        {% endif %}
+        <div class="field">
+          <label for="b-guests">{% if listing.mode == 'hotel' %}Guests{% else %}Travellers{% endif %}</label>
+          <select id="b-guests" class="select">
+            {% for n in range(1, 7) %}
+              <option value="{{ n }}" {% if guests == n %}selected{% endif %}>{{ n }} {% if n == 1 %}Person{% else %}People{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Seat Map OR Hotel Room Type -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          {% if listing.mode == 'hotel' %}2. Choose Room Category{% else %}2. Select Your Seats{% endif %}
+        </h2>
+        {% if listing.mode != 'hotel' %}
+          <span class="mono" style="font-size:0.84rem; color:var(--teal); font-weight:600;" id="selected-seats-readout">Selected: None</span>
+        {% endif %}
+      </div>
+
+      {% if listing.mode == 'hotel' %}
+        <div class="room-options" id="room-options">
+          {% for rt in listing.room_types or [{'name': 'Standard Room', 'delta': 0}] %}
+            <div class="room-option {% if loop.first %}selected{% endif %}" data-room-name="{{ rt.name }}" data-room-delta="{{ rt.delta }}">
+              <div>
+                <div style="font-weight:700;">{{ rt.name }}</div>
+                <div class="muted" style="font-size:0.82rem;">Sleeps up to 2 guests · Breakfast &amp; free Wi-Fi</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:700; color:var(--teal);">₹{{ "{:,}".format(listing.price + rt.delta) }}</div>
+                <span class="muted" style="font-size:0.75rem;">per night</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="seat-legend">
+          <span class="legend-item"><span class="legend-swatch"></span> Available</span>
+          <span class="legend-item"><span class="legend-swatch selected"></span> Selected</span>
+          <span class="legend-item"><span class="legend-swatch occupied"></span> Booked</span>
+        </div>
+        <div class="cabin-shell">
+          <div class="muted mono" style="text-align:center; font-size:0.72rem; letter-spacing:0.1em; margin-bottom:14px;">
+            {% if listing.mode == 'flight' %}FRONT OF CABIN{% elif listing.mode == 'train' %}COACH FRONT · ENGINE SIDE{% else %}FRONT · DRIVER CABIN{% endif %}
+          </div>
+          <div class="seat-grid" id="seat-grid"></div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Step 3: Passenger / Guest Details -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">3. {% if listing.mode == 'hotel' %}Guest{% else %}Traveller{% endif %} Details</h2>
+        <span class="muted" style="font-size:0.82rem;">Matches government ID</span>
+      </div>
+      <div id="passengers-container"></div>
+
+      <div class="form-grid-2" style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <div class="field">
+          <label for="b-phone">Contact Phone (for alerts)</label>
+          <input type="tel" id="b-phone" class="input" value="{{ current_user.phone if current_user else '' }}" placeholder="+91 98201 44512">
+        </div>
+        <div class="field">
+          <label for="b-request">Special Request (optional)</label>
+          <input type="text" id="b-request" class="input" placeholder="Window preference, veg meal, early check-in...">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Fare Summary -->
+  <aside class="summary-card">
+    <div class="panel">
+      <div style="display:flex; gap:12px; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:12px;">
+        <img src="{{ listing.image }}" alt="{{ listing.title }}" style="width:74px; height:64px; border-radius:var(--radius-sm); object-fit:cover;">
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">{{ listing.title }}</div>
+          <div class="muted" style="font-size:0.8rem;">{{ listing.cancellation_policy }}</div>
+        </div>
+      </div>
+
+      <div class="fare-row">
+        <span id="fare-base-label">Base fare</span>
+        <span id="fare-base-val">₹0</span>
+      </div>
+      <div class="fare-row">
+        <span>Taxes &amp; platform fee (12%)</span>
+        <span id="fare-tax-val">₹0</span>
+      </div>
+      <div class="fare-row" id="fare-discount-row" style="display:none; color:var(--green);">
+        <span>Promo (<span id="fare-promo-name" class="mono"></span>)</span>
+        <span id="fare-discount-val">-₹0</span>
+      </div>
+      <div class="fare-row total">
+        <span>Total Payable</span>
+        <span id="fare-total-val">₹0</span>
+      </div>
+
+      <div class="promo-row">
+        <input type="text" id="b-promo" class="input mono" placeholder="PROMO CODE" style="text-transform:uppercase;">
+        <button type="button" class="btn btn-outline" id="btn-apply-promo">Apply</button>
+      </div>
+      <div id="promo-msg" class="muted" style="font-size:0.8rem; margin-bottom:14px;">
+        Try: <span class="mono">TRAVELGO10</span>, <span class="mono">FIRST500</span>, or <span class="mono">WEEKEND15</span>
+      </div>
+
+      <button type="button" class="btn btn-accent btn-block btn-lg" id="btn-confirm-booking" {% if not current_user %}data-needs-login="1"{% endif %}>
+        Confirm &amp; Pay
+      </button>
+
+      <p class="muted" style="font-size:0.78rem; text-align:center; margin:12px 0 0;">
+        Payment is simulated for this cloud demonstration. Confirming instantly triggers an SNS email alert and saves your trip to {{ 'DynamoDB' if system_mode == 'aws' else 'instance/demo_data.json' }}.
+      </p>
+    </div>
+  </aside>
+</div>
+
+<!-- Booking Confirmed Modal -->
+<div class="modal-backdrop" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 style="color:var(--green);">Booking Confirmed!</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="TG.closeModal('confirm-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="confirm-modal-body"></div>
+    <div class="modal-foot">
+      <a href="{{ url_for('search_page') }}" class="btn btn-outline">Book Another</a>
+      <a href="{{ url_for('bookings_page') }}" class="btn btn-primary">View My Bookings</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const listing = {{ listing | tojson }};
+  const isHotel = listing.mode === "hotel";
+  let bookedSeats = new Set({{ booked_seats | tojson }}.map((s) => String(s).toUpperCase()));
+  let selectedSeats = [];
+  let selectedRoom = isHotel && listing.room_types && listing.room_types.length
+    ? { name: listing.room_types[0].name, delta: Number(listing.room_types[0].delta || 0) }
+    : { name: listing.category, delta: 0 };
+  let appliedPromo = "";
+  let currentDiscount = 0;
+
+  const isLoggedIn = {{ 'true' if current_user else 'false' }};
+  const defaultName = {{ (current_user.full_name if current_user else '') | tojson }};
+  const dateEl = document.getElementById("b-date");
+  const checkoutEl = document.getElementById("b-checkout");
+  const guestsEl = document.getElementById("b-guests");
+  const paxContainer = document.getElementById("passengers-container");
+  const readoutEl = document.getElementById("selected-seats-readout");
+  const promoInput = document.getElementById("b-promo");
+  const promoMsg = document.getElementById("promo-msg");
+
+  function computeNights() {
+    if (!isHotel || !checkoutEl) return 1;
+    const d1 = new Date(dateEl.value + "T00:00:00");
+    const d2 = new Date(checkoutEl.value + "T00:00:00");
+    const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+    return diff >= 1 ? diff : 1;
+  }
+
+  function updateFareUI(serverDiscount = null) {
+    const pax = Number(guestsEl.value) || 1;
+    const nights = computeNights();
+    let base = 0;
+    let label = "";
+
+    if (isHotel) {
+      const rooms = Math.max(1, Math.ceil(pax / 2));
+      base = (Number(listing.price) + selectedRoom.delta) * nights * rooms;
+      label = `${rooms} room${rooms > 1 ? "s" : ""} × ${nights} night${nights > 1 ? "s" : ""}`;
+    } else {
+      base = Number(listing.price) * pax;
+      label = `${pax} traveller${pax > 1 ? "s" : ""} × ${TG.formatINR(listing.price)}`;
+    }
+    const taxes = Math.round(base * 0.12);
+    if (serverDiscount !== null) currentDiscount = serverDiscount;
+    if (!appliedPromo) currentDiscount = 0;
+    const total = Math.max(0, base + taxes - currentDiscount);
+
+    document.getElementById("fare-base-label").textContent = label;
+    document.getElementById("fare-base-val").textContent = TG.formatINR(base);
+    document.getElementById("fare-tax-val").textContent = TG.formatINR(taxes);
+    document.getElementById("fare-total-val").textContent = TG.formatINR(total);
+
+    const discRow = document.getElementById("fare-discount-row");
+    if (currentDiscount > 0 && appliedPromo) {
+      discRow.style.display = "flex";
+      document.getElementById("fare-promo-name").textContent = appliedPromo;
+      document.getElementById("fare-discount-val").textContent = "-" + TG.formatINR(currentDiscount);
+    } else {
+      discRow.style.display = "none";
+    }
+  }
+
+  function renderPassengers() {
+    const pax = Number(guestsEl.value) || 1;
+    let html = "";
+    for (let i = 0; i < pax; i++) {
+      html += `
+        <div class="passenger-block">
+          <div class="passenger-block-head">
+            <span>${isHotel ? "Guest" : "Traveller"} #${i + 1}</span>
+            ${!isHotel ? `<span class="mono">${selectedSeats[i] || "Seat pending"}</span>` : `<span class="mono">${TG.escapeHtml(selectedRoom.name)}</span>`}
+          </div>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="pax-name-${i}">Full Name</label>
+              <input type="text" id="pax-name-${i}" class="input pax-name" value="${i === 0 ? TG.escapeHtml(defaultName) : ""}" placeholder="Full name">
+            </div>
+            <div class="field">
+              <label for="pax-age-${i}">Age</label>
+              <input type="number" id="pax-age-${i}" class="input pax-age" min="1" max="110" value="${i === 0 ? "28" : "25"}">
+            </div>
+            <div class="field">
+              <label for="pax-gender-${i}">Gender</label>
+              <select id="pax-gender-${i}" class="select pax-gender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    paxContainer.innerHTML = html;
+  }
+
+  function renderSeatGrid() {
+    if (isHotel) return;
+    const grid = document.getElementById("seat-grid");
+    const rows = listing.mode === "bus" ? 6 : 7;
+    const leftCols = listing.mode === "bus" ? ["A"] : ["A", "B"];
+    const rightCols = listing.mode === "bus" ? ["B", "C"] : ["C", "D"];
+
+    let html = "";
+    for (let r = 1; r <= rows; r++) {
+      html += `<div class="seat-row"><span class="seat-row-label">${r}</span>`;
+      for (const c of leftCols) {
+        const code = `${r}${c}`;
+        const occ = bookedSeats.has(code);
+        const sel = selectedSeats.includes(code);
+        html += `<button type="button" class="seat-btn ${sel ? "selected" : ""}" data-seat="${code}" ${occ ? "disabled" : ""}>${code}</button>`;
+      }
+      html += `<span class="seat-aisle"></span>`;
+      for (const c of rightCols) {
+        const code = `${r}${c}`;
+        const occ = bookedSeats.has(code);
+        const sel = selectedSeats.includes(code);
+        html += `<button type="button" class="seat-btn ${sel ? "selected" : ""}" data-seat="${code}" ${occ ? "disabled" : ""}>${code}</button>`;
+      }
+      html += `</div>`;
+    }
+    grid.innerHTML = html;
+
+    grid.querySelectorAll(".seat-btn:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const seat = btn.getAttribute("data-seat");
+        const needed = Number(guestsEl.value) || 1;
+        if (selectedSeats.includes(seat)) {
+          selectedSeats = selectedSeats.filter((s) => s !== seat);
+        } else {
+          if (selectedSeats.length >= needed) {
+            selectedSeats.shift();
+          }
+          selectedSeats.push(seat);
+        }
+        readoutEl.textContent = "Selected: " + (selectedSeats.length ? selectedSeats.join(", ") : "None");
+        renderSeatGrid();
+        // Update seat tags inside passenger blocks without wiping typed names
+        document.querySelectorAll(".passenger-block-head .mono").forEach((el, idx) => {
+          el.textContent = selectedSeats[idx] || "Seat pending";
+        });
+      });
+    });
+  }
+
+  // Room option selection
+  if (isHotel) {
+    document.querySelectorAll(".room-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll(".room-option").forEach((o) => o.classList.remove("selected"));
+        opt.classList.add("selected");
+        selectedRoom = {
+          name: opt.getAttribute("data-room-name"),
+          delta: Number(opt.getAttribute("data-room-delta") || 0),
+        };
+        document.querySelectorAll(".passenger-block-head .mono").forEach((el) => {
+          el.textContent = selectedRoom.name;
+        });
+        updateFareUI(appliedPromo ? currentDiscount : 0);
+      });
+    });
+  }
+
+  guestsEl.addEventListener("change", () => {
+    const needed = Number(guestsEl.value) || 1;
+    if (selectedSeats.length > needed) selectedSeats = selectedSeats.slice(0, needed);
+    if (readoutEl) {
+      readoutEl.textContent = "Selected: " + (selectedSeats.length ? selectedSeats.join(", ") : "None");
+    }
+    renderPassengers();
+    renderSeatGrid();
+    updateFareUI(0);
+    if (appliedPromo) {
+      appliedPromo = "";
+      promoMsg.textContent = "Guest count changed — re-apply your promo code.";
+    }
+  });
+
+  dateEl.addEventListener("change", async () => {
+    if (!isHotel) {
+      try {
+        const res = await TG.api(`/api/listings/${encodeURIComponent(listing.listing_id)}?date=${encodeURIComponent(dateEl.value)}`);
+        bookedSeats = new Set((res.booked_seats || []).map((s) => String(s).toUpperCase()));
+        selectedSeats = selectedSeats.filter((s) => !bookedSeats.has(s));
+        renderSeatGrid();
+      } catch {}
+    }
+    updateFareUI(appliedPromo ? currentDiscount : 0);
+  });
+  if (checkoutEl) checkoutEl.addEventListener("change", () => updateFareUI(appliedPromo ? currentDiscount : 0));
+
+  // Promo code apply
+  document.getElementById("btn-apply-promo").addEventListener("click", async () => {
+    const code = promoInput.value.trim().toUpperCase();
+    if (!code) {
+      promoMsg.textContent = "Enter a promo code first.";
+      return;
+    }
+    try {
+      const data = await TG.api("/api/promos/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          listing_id: listing.listing_id,
+          promo_code: code,
+          passengers: Number(guestsEl.value) || 1,
+          room_type: selectedRoom.name,
+          nights: computeNights(),
+        }),
+      });
+      appliedPromo = data.fare.promo_code;
+      updateFareUI(data.fare.discount);
+      promoMsg.innerHTML = `<span class="text-green" style="font-weight:600;">${TG.escapeHtml(data.message)}</span>`;
+      TG.toast(data.message, "success");
+    } catch (err) {
+      appliedPromo = "";
+      updateFareUI(0);
+      promoMsg.innerHTML = `<span class="text-red">${TG.escapeHtml(err.message)}</span>`;
+    }
+  });
+
+  // Confirm Booking
+  document.getElementById("btn-confirm-booking").addEventListener("click", async () => {
+    if (!isLoggedIn) {
+      window.location.href = `/auth?tab=login&next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      return;
+    }
+    TG.hideInlineAlert("booking-error");
+
+    const pax = Number(guestsEl.value) || 1;
+    const passenger_details = [];
+    for (let i = 0; i < pax; i++) {
+      passenger_details.push({
+        name: document.getElementById(`pax-name-${i}`).value.trim(),
+        age: Number(document.getElementById(`pax-age-${i}`).value),
+        gender: document.getElementById(`pax-gender-${i}`).value,
+      });
+    }
+
+    const btn = document.getElementById("btn-confirm-booking");
+    btn.disabled = true;
+    btn.textContent = "Confirming booking...";
+
+    try {
+      const payload = {
+        listing_id: listing.listing_id,
+        travel_date: dateEl.value,
+        check_out_date: isHotel ? checkoutEl.value : "",
+        passenger_details,
+        selected_seats: isHotel ? [] : selectedSeats,
+        room_type: selectedRoom.name,
+        contact_phone: document.getElementById("b-phone").value.trim(),
+        special_request: document.getElementById("b-request").value.trim(),
+        promo_code: appliedPromo,
+      };
+      const data = await TG.api("/api/bookings", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      const b = data.booking;
+      const n = data.notification;
+      document.getElementById("confirm-modal-body").innerHTML = `
+        <div class="ticket-box">
+          <div class="ticket-top">
+            <div>
+              <div style="font-size:0.75rem; opacity:0.8; text-transform:uppercase;">Booking Reference</div>
+              <div class="mono" style="font-size:1.25rem; font-weight:700;">${TG.escapeHtml(b.booking_id)}</div>
+            </div>
+            <span class="tag" style="background:rgba(255,255,255,0.2); color:#fff;">${TG.escapeHtml(b.status)}</span>
+          </div>
+          <div class="ticket-grid">
+            <div><span class="meta-label">Option</span><strong>${TG.escapeHtml(b.title)}</strong></div>
+            <div><span class="meta-label">Date</span><strong>${TG.formatDate(b.travel_date)}</strong></div>
+            <div><span class="meta-label">${isHotel ? "Room Type" : "Seats"}</span><strong class="mono">${TG.escapeHtml(b.selected_seats.join(", "))}</strong></div>
+            <div><span class="meta-label">Total Paid</span><strong>${TG.formatINR(b.total_amount)}</strong></div>
+          </div>
+        </div>
+        <div class="alert-inline info" style="margin-top:14px; margin-bottom:0;">
+          <strong>Instant Alert (${TG.escapeHtml(n.channel)}):</strong> ${TG.escapeHtml(n.subject)}<br>
+          <span class="mono" style="font-size:0.75rem;">MessageId: ${TG.escapeHtml(n.sns_message_id)}</span>
+        </div>
+      `;
+      TG.openModal("confirm-modal");
+      TG.toast(`Booking ${b.booking_id} confirmed!`, "success");
+    } catch (err) {
+      TG.showInlineAlert("booking-error", err.message, "error");
+      window.scrollTo({ top: 120, behavior: "smooth" });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Confirm & Pay";
+    }
+  });
+
+  renderPassengers();
+  renderSeatGrid();
+  updateFareUI(0);
+})();
+</script>
+{% endblock %}

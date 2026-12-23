@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Profile & Alert Preferences — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <p class="section-kicker" style="margin-bottom:4px;">Account Settings</p>
+    <h1 class="serif" style="font-size:clamp(1.65rem, 2.8vw, 2.1rem);">Traveller Profile</h1>
+  </div>
+</section>
+
+<div class="container" style="padding:30px 24px 68px; max-width:780px;">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Personal Information</h2>
+      <span class="tag tag-neutral">{{ current_user.role | upper }}</span>
+    </div>
+
+    <div id="profile-alert" class="alert-inline hidden"></div>
+
+    <form id="profile-form" style="display:flex; flex-direction:column; gap:15px;">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="prof-name">Full Name</label>
+          <input type="text" id="prof-name" class="input" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="field">
+          <label for="prof-email">Email Address</label>
+          <input type="email" id="prof-email" class="input" value="{{ current_user.email }}" disabled style="background:var(--bg);">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="prof-phone">Mobile Number</label>
+          <input type="tel" id="prof-phone" class="input" value="{{ current_user.phone or '' }}" placeholder="+91 98201 44512">
+        </div>
+        <div class="field">
+          <label for="prof-city">Preferred Departure City</label>
+          <input type="text" id="prof-city" class="input" value="{{ current_user.city or 'Mumbai' }}">
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:flex-start; gap:10px; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer;">
+        <input type="checkbox" id="prof-sns" {% if current_user.sns_subscribed %}checked{% endif %} style="margin-top:3px; accent-color:var(--teal); width:16px; height:16px;">
+        <span>
+          <strong style="display:block; font-size:0.92rem;">Real-time Amazon SNS Email Alerts</strong>
+          <span class="muted" style="font-size:0.84rem;">Receive instant notifications for booking confirmations, schedule changes, cancellations, and travel advisories.</span>
+        </span>
+      </label>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span class="muted mono" style="font-size:0.78rem;">User ID: {{ current_user.user_id }}</span>
+        <button type="submit" class="btn btn-primary" id="btn-save-profile">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("profile-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  TG.hideInlineAlert("profile-alert");
+  const btn = document.getElementById("btn-save-profile");
+  btn.disabled = true;
+  try {
+    await TG.api("/api/profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        full_name: document.getElementById("prof-name").value.trim(),
+        phone: document.getElementById("prof-phone").value.trim(),
+        city: document.getElementById("prof-city").value.trim(),
+        sns_subscribed: document.getElementById("prof-sns").checked,
+      }),
+    });
+    TG.showInlineAlert("profile-alert", "Profile and alert preferences saved.", "success");
+    TG.toast("Profile updated.", "success");
+  } catch (err) {
+    TG.showInlineAlert("profile-alert", err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

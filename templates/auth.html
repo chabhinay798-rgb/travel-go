@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Sign In or Register — Travel Go{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-visual">
+    <img src="{{ url_for('static', filename='images/dest-udaipur.jpg') }}" alt="Lake Pichola heritage palace at sunset in Udaipur">
+    <div class="auth-visual-overlay"></div>
+    <div class="auth-visual-copy">
+      <p style="font-size:0.78rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#F4C7B2; margin:0 0 10px;">Travel Go Account</p>
+      <h1 class="serif" style="color:#fff; font-size:2.1rem; margin-bottom:12px;">All your trips, seats, and alerts in sync.</h1>
+      <p style="color:rgba(255,255,255,0.85); margin:0;">
+        Keep flight tickets, rail berths, sleeper coaches, and hotel check-ins under one roof with instant Amazon SNS confirmation and cancellation emails.
+      </p>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <div class="page-tabs" style="margin-bottom:20px;">
+        <button type="button" class="page-tab {% if default_tab != 'register' %}active{% endif %}" id="auth-tab-login" style="flex:1;">Sign In</button>
+        <button type="button" class="page-tab {% if default_tab == 'register' %}active{% endif %}" id="auth-tab-register" style="flex:1;">Create Account</button>
+      </div>
+
+      <div id="auth-alert" class="alert-inline hidden" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="{% if default_tab == 'register' %}hidden{% endif %}" style="display:{% if default_tab == 'register' %}none{% else %}flex{% endif %}; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="input" required placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="input" required placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-login-submit">Sign In</button>
+
+        <div class="demo-creds">
+          <div style="font-weight:700; margin-bottom:6px; color:var(--teal);">Quick Demo Accounts</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="fill-user-demo">Fill Traveller Demo</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fill-admin-demo">Fill Admin Demo</button>
+          </div>
+          <div class="muted mono" style="font-size:0.75rem; margin-top:8px;">
+            Traveller: aarav@travelgo.in / Travel@123<br>
+            Admin: admin@travelgo.in / Admin@123
+          </div>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" style="display:{% if default_tab == 'register' %}flex{% else %}none{% endif %}; flex-direction:column; gap:13px;">
+        <div class="field">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" class="input" required placeholder="Ananya Sharma" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" class="input" required placeholder="ananya@example.com" autocomplete="email">
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="reg-phone">Phone</label>
+            <input type="tel" id="reg-phone" class="input" placeholder="+91 98200 11223">
+          </div>
+          <div class="field">
+            <label for="reg-city">Home City</label>
+            <input type="text" id="reg-city" class="input" value="Mumbai">
+          </div>
+        </div>
+        <div class="field">
+          <label for="reg-password">Password (min. 6 chars)</label>
+          <input type="password" id="reg-password" class="input" minlength="6" required placeholder="Create a strong password" autocomplete="new-password">
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; color:var(--ink-secondary); cursor:pointer;">
+          <input type="checkbox" id="reg-sns" checked style="accent-color:var(--teal); width:16px; height:16px;">
+          Receive instant booking &amp; cancellation email alerts via SNS
+        </label>
+        <button type="submit" class="btn btn-accent btn-block btn-lg" id="btn-register-submit">Create Travel Go Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const nextUrl = "{{ next_url }}";
+  const tabLogin = document.getElementById("auth-tab-login");
+  const tabReg = document.getElementById("auth-tab-register");
+  const loginForm = document.getElementById("login-form");
+  const regForm = document.getElementById("register-form");
+
+  function switchTab(which) {
+    TG.hideInlineAlert("auth-alert");
+    const isReg = which === "register";
+    tabLogin.classList.toggle("active", !isReg);
+    tabReg.classList.toggle("active", isReg);
+    loginForm.style.display = isReg ? "none" : "flex";
+    regForm.style.display = isReg ? "flex" : "none";
+  }
+
+  tabLogin.addEventListener("click", () => switchTab("login"));
+  tabReg.addEventListener("click", () => switchTab("register"));
+
+  document.getElementById("fill-user-demo").addEventListener("click", () => {
+    document.getElementById("login-email").value = "aarav@travelgo.in";
+    document.getElementById("login-password").value = "Travel@123";
+  });
+  document.getElementById("fill-admin-demo").addEventListener("click", () => {
+    document.getElementById("login-email").value = "admin@travelgo.in";
+    document.getElementById("login-password").value = "Admin@123";
+  });
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    TG.hideInlineAlert("auth-alert");
+    const btn = document.getElementById("btn-login-submit");
+    btn.disabled = true;
+    btn.textContent = "Signing in...";
+    try {
+      const data = await TG.api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value.trim(),
+          password: document.getElementById("login-password").value,
+        }),
+      });
+      TG.toast(`Welcome back, ${data.user.full_name}!`, "success");
+      const target = nextUrl && nextUrl.startsWith("/") ? nextUrl : (data.user.role === "admin" ? "/admin" : "/bookings");
+      setTimeout(() => (window.location.href = target), 350);
+    } catch (err) {
+      TG.showInlineAlert("auth-alert", err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign In";
+    }
+  });
+
+  regForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    TG.hideInlineAlert("auth-alert");
+    const btn = document.getElementById("btn-register-submit");
+    btn.disabled = true;
+    btn.textContent = "Creating account...";
+    try {
+      const data = await TG.api("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: document.getElementById("reg-name").value.trim(),
+          email: document.getElementById("reg-email").value.trim(),
+          phone: document.getElementById("reg-phone").value.trim(),
+          city: document.getElementById("reg-city").value.trim(),
+          password: document.getElementById("reg-password").value,
+          sns_subscribed: document.getElementById("reg-sns").checked,
+        }),
+      });
+      TG.toast("Account created! Welcome alert sent.", "success");
+      setTimeout(() => (window.location.href = nextUrl && nextUrl.startsWith("/") ? nextUrl : "/bookings"), 450);
+    } catch (err) {
+      TG.showInlineAlert("auth-alert", err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Travel Go Account";
+    }
+  });
+})();
+</script>
+{% endblock %}

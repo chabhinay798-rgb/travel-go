@@ -1,0 +1,46 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TravelGoDynamoDBLeastPrivilege",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_users",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_users/index/*",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_listings",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_listings/index/*",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_bookings",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_bookings/index/*",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_notifications",
+        "arn:aws:dynamodb:ap-south-1:<ACCOUNT_ID>:table/travelgo_notifications/index/*"
+      ]
+    },
+    {
+      "Sid": "TravelGoSNSPublishAlerts",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:GetTopicAttributes",
+        "sns:Subscribe"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:<ACCOUNT_ID>:travelgo-booking-alerts"
+    },
+    {
+      "Sid": "TravelGoCallerIdentityCheck",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

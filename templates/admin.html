@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container" style="display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap;">
+    <div>
+      <p class="section-kicker" style="margin-bottom:4px;">Operations Console</p>
+      <h1 class="serif" style="font-size:clamp(1.65rem, 2.8vw, 2.1rem);">Travel Go Admin &amp; Cloud Status</h1>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-listing">+ Add Inventory Listing</button>
+  </div>
+</section>
+
+<div class="container" style="padding:26px 24px 68px;">
+  <!-- KPI Strip -->
+  <div class="kpi-grid" id="admin-kpis">
+    <div class="kpi-card"><div class="kpi-label">Net Revenue</div><div class="kpi-value" id="kpi-revenue">—</div><div class="kpi-sub" id="kpi-refunds">After refunds</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Bookings</div><div class="kpi-value" id="kpi-bookings">—</div><div class="kpi-sub" id="kpi-cancel-rate">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Active Listings</div><div class="kpi-value" id="kpi-listings">—</div><div class="kpi-sub">Flights · Trains · Buses · Hotels</div></div>
+    <div class="kpi-card"><div class="kpi-label">SNS Alerts Logged</div><div class="kpi-value" id="kpi-alerts">—</div><div class="kpi-sub" id="kpi-users">—</div></div>
+  </div>
+
+  <div class="page-tabs">
+    <button type="button" class="page-tab active" data-admin-tab="inventory">Inventory</button>
+    <button type="button" class="page-tab" data-admin-tab="bookings">All Bookings</button>
+    <button type="button" class="page-tab" data-admin-tab="sns">SNS Broadcast</button>
+    <button type="button" class="page-tab" data-admin-tab="aws">AWS Diagnostics</button>
+  </div>
+
+  <!-- Inventory Tab -->
+  <section id="admin-panel-inventory">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Mode</th><th>Title</th><th>Route</th><th>Fare</th><th>Avail / Cap</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="admin-inventory-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- All Bookings Tab -->
+  <section id="admin-panel-bookings" style="display:none;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Ref</th><th>Traveller</th><th>Mode</th><th>Service</th><th>Date</th><th>Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody id="admin-bookings-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SNS Broadcast Tab -->
+  <section id="admin-panel-sns" style="display:none;">
+    <div class="panel" style="max-width:640px;">
+      <div class="panel-header">
+        <h2 class="panel-title">Dispatch Travel Advisory</h2>
+        <span class="tag tag-neutral">{{ aws_status.notification_backend }}</span>
+      </div>
+      <form id="sns-broadcast-form" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label for="bcast-subject">Alert Subject</label>
+          <input type="text" id="bcast-subject" class="input" required placeholder="Monsoon schedule advisory for Konkan routes">
+        </div>
+        <div class="field">
+          <label for="bcast-message">Message Body</label>
+          <textarea id="bcast-message" class="textarea" required placeholder="Enter advisory details to publish to subscribed travellers via SNS..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-accent">Publish to Subscribed Travellers</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- AWS Diagnostics Tab -->
+  <section id="admin-panel-aws" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Cloud Backend Diagnostics</h2>
+        <span class="tag {% if aws_status.mode == 'aws' %}tag-confirmed{% else %}tag-neutral{% endif %}">{{ aws_status.mode_label }}</span>
+      </div>
+      <div class="form-grid-2" style="gap:16px;">
+        <div><span class="meta-label">Storage Backend</span><strong>{{ aws_status.storage_backend }}</strong></div>
+        <div><span class="meta-label">Notification Backend</span><strong>{{ aws_status.notification_backend }}</strong></div>
+        <div><span class="meta-label">AWS Region</span><strong class="mono">{{ aws_status.region }}</strong></div>
+        <div><span class="meta-label">IAM Authentication</span><strong>{{ aws_status.iam_auth }}</strong></div>
+        <div style="grid-column:span 2;"><span class="meta-label">SNS Topic ARN</span><strong class="mono" style="word-break:break-all;">{{ aws_status.sns_topic_arn }}</strong></div>
+        <div style="grid-column:span 2;">
+          <span class="meta-label">DynamoDB Table Mapping</span>
+          <div class="mono" style="font-size:0.84rem; margin-top:4px; line-height:1.7;">
+            Users: {{ aws_status.tables.users }}<br>
+            Listings: {{ aws_status.tables.listings }}<br>
+            Bookings: {{ aws_status.tables.bookings }}<br>
+            Notifications: {{ aws_status.tables.notifications }}
+          </div>
+        </div>
+      </div>
+      <div class="alert-inline info" style="margin-top:18px; margin-bottom:0;">{{ aws_status.detail }}</div>
+    </div>
+  </section>
+</div>
+
+<!-- Add / Edit Listing Modal -->
+<div class="modal-backdrop" id="listing-modal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3 id="listing-modal-title">Add Travel Inventory</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="TG.closeModal('listing-modal')">✕</button>
+    </div>
+    <form id="listing-form">
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:13px;">
+        <input type="hidden" id="l-id">
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="l-mode">Mode</label>
+            <select id="l-mode" class="select">
+              <option value="flight">Flight</option>
+              <option value="train">Train</option>
+              <option value="bus">Bus</option>
+              <option value="hotel">Hotel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="l-operator">Operator</label>
+            <input type="text" id="l-operator" class="input" required placeholder="IndiGo">
+          </div>
+          <div class="field">
+            <label for="l-code">Code / Number</label>
+            <input type="text" id="l-code" class="input" placeholder="6E-771">
+          </div>
+        </div>
+        <div class="field">
+          <label for="l-title">Listing Title</label>
+          <input type="text" id="l-title" class="input" required placeholder="IndiGo 6E-771 · Non-stop">
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="l-origin">Origin City</label>
+            <input type="text" id="l-origin" class="input" placeholder="Bengaluru">
+          </div>
+          <div class="field">
+            <label for="l-dest">Destination City</label>
+            <input type="text" id="l-dest" class="input" required placeholder="Goa">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="l-price">Fare / Night (₹)</label>
+            <input type="number" id="l-price" class="input" min="100" required value="2990">
+          </div>
+          <div class="field">
+            <label for="l-seats">Seats / Rooms</label>
+            <input type="number" id="l-seats" class="input" min="1" required value="30">
+          </div>
+          <div class="field">
+            <label for="l-category">Category / Class</label>
+            <input type="text" id="l-category" class="input" value="Economy">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="l-dep">Departure / Check-in</label>
+            <input type="text" id="l-dep" class="input" value="08:30">
+          </div>
+          <div class="field">
+            <label for="l-arr">Arrival / Check-out</label>
+            <input type="text" id="l-arr" class="input" value="10:00">
+          </div>
+          <div class="field">
+            <label for="l-duration">Duration</label>
+            <input type="text" id="l-duration" class="input" value="1h 30m">
+          </div>
+        </div>
+        <div class="field">
+          <label for="l-amenities">Amenities (comma separated)</label>
+          <input type="text" id="l-amenities" class="input" value="Check-in 15kg, Web Check-in, Instant E-Ticket">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="TG.closeModal('listing-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-listing">Save Listing</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  let listingsCache = [];
+
+  document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-admin-tab");
+      document.querySelectorAll("[data-admin-tab]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["inventory", "bookings", "sns", "aws"].forEach((p) => {
+        document.getElementById(`admin-panel-${p}`).style.display = p === target ? "block" : "none";
+      });
+    });
+  });
+
+  async function loadStats() {
+    try {
+      const s = await TG.api("/api/admin/stats");
+      document.getElementById("kpi-revenue").textContent = TG.formatINR(s.net_revenue);
+      document.getElementById("kpi-refunds").textContent = `Refunds: ${TG.formatINR(s.total_refunds)}`;
+      document.getElementById("kpi-bookings").textContent = s.total_bookings;
+      document.getElementById("kpi-cancel-rate").textContent = `${s.confirmed_bookings} confirmed · ${s.cancellation_rate}% cancelled`;
+      document.getElementById("kpi-listings").textContent = s.total_listings;
+      document.getElementById("kpi-alerts").textContent = s.total_notifications;
+      document.getElementById("kpi-users").textContent = `${s.total_users} registered travellers`;
+    } catch (err) {
+      TG.toast(err.message, "error");
+    }
+  }
+
+  async function loadInventory() {
+    const res = await TG.api("/api/listings?mode=all");
+    listingsCache = res.listings || [];
+    const tbody = document.getElementById("admin-inventory-tbody");
+    tbody.innerHTML = listingsCache.map((i) => `
+      <tr>
+        <td class="mono">${TG.escapeHtml(i.listing_id)}</td>
+        <td><span class="tag tag-${TG.escapeHtml(i.mode)}">${TG.escapeHtml(i.mode)}</span></td>
+        <td><strong>${TG.escapeHtml(i.title)}</strong><div class="muted" style="font-size:0.78rem;">${TG.escapeHtml(i.operator)}</div></td>
+        <td>${i.mode === "hotel" ? TG.escapeHtml(i.destination) : `${TG.escapeHtml(i.origin)} → ${TG.escapeHtml(i.destination)}`}</td>
+        <td>${TG.formatINR(i.price)}</td>
+        <td class="mono">${i.seats_available} / ${i.total_seats}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" data-edit-l="${i.listing_id}">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-l="${i.listing_id}">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll("[data-edit-l]").forEach((b) => {
+      b.addEventListener("click", () => openListingModal(b.getAttribute("data-edit-l")));
+    });
+    tbody.querySelectorAll("[data-del-l]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const id = b.getAttribute("data-del-l");
+        if (!confirm(`Delete listing ${id}?`)) return;
+        await TG.api(`/api/listings/${encodeURIComponent(id)}`, { method: "DELETE" });
+        TG.toast(`Listing ${id} deleted.`, "info");
+        loadInventory();
+        loadStats();
+      });
+    });
+  }
+
+  async function loadAllBookings() {
+    const res = await TG.api("/api/bookings?scope=all");
+    const tbody = document.getElementById("admin-bookings-tbody");
+    tbody.innerHTML = (res.bookings || []).map((b) => `
+      <tr>
+        <td class="mono">${TG.escapeHtml(b.booking_id)}</td>
+        <td>${TG.escapeHtml(b.user_email)}</td>
+        <td><span class="tag tag-${TG.escapeHtml(b.mode)}">${TG.escapeHtml(b.mode)}</span></td>
+        <td>${TG.escapeHtml(b.title)}</td>
+        <td>${TG.formatDate(b.travel_date)}</td>
+        <td>${TG.formatINR(b.total_amount)}</td>
+        <td><span class="tag ${b.status === "CONFIRMED" ? "tag-confirmed" : "tag-cancelled"}">${TG.escapeHtml(b.status)}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  function openListingModal(id = null) {
+    const isEdit = Boolean(id);
+    document.getElementById("listing-modal-title").textContent = isEdit ? `Edit ${id}` : "Add Travel Inventory";
+    document.getElementById("l-id").value = id || "";
+    document.getElementById("l-mode").disabled = isEdit;
+
+    if (isEdit) {
+      const i = listingsCache.find((x) => x.listing_id === id);
+      if (!i) return;
+      document.getElementById("l-mode").value = i.mode;
+      document.getElementById("l-operator").value = i.operator;
+      document.getElementById("l-code").value = i.code;
+      document.getElementById("l-title").value = i.title;
+      document.getElementById("l-origin").value = i.origin;
+      document.getElementById("l-dest").value = i.destination;
+      document.getElementById("l-price").value = i.price;
+      document.getElementById("l-seats").value = i.seats_available;
+      document.getElementById("l-category").value = i.category;
+      document.getElementById("l-dep").value = i.departure_time;
+      document.getElementById("l-arr").value = i.arrival_time;
+      document.getElementById("l-duration").value = i.duration;
+      document.getElementById("l-amenities").value = (i.amenities || []).join(", ");
+    } else {
+      document.getElementById("listing-form").reset();
+      document.getElementById("l-id").value = "";
+      document.getElementById("l-mode").disabled = false;
+    }
+    TG.openModal("listing-modal");
+  }
+
+  document.getElementById("btn-open-add-listing").addEventListener("click", () => openListingModal(null));
+
+  document.getElementById("listing-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("l-id").value;
+    const payload = {
+      mode: document.getElementById("l-mode").value,
+      operator: document.getElementById("l-operator").value.trim(),
+      code: document.getElementById("l-code").value.trim(),
+      title: document.getElementById("l-title").value.trim(),
+      origin: document.getElementById("l-origin").value.trim(),
+      destination: document.getElementById("l-dest").value.trim(),
+      price: Number(document.getElementById("l-price").value),
+      seats_available: Number(document.getElementById("l-seats").value),
+      total_seats: Number(document.getElementById("l-seats").value),
+      category: document.getElementById("l-category").value.trim(),
+      departure_time: document.getElementById("l-dep").value.trim(),
+      arrival_time: document.getElementById("l-arr").value.trim(),
+      duration: document.getElementById("l-duration").value.trim(),
+      amenities: document.getElementById("l-amenities").value.trim(),
+    };
+    try {
+      if (id) {
+        await TG.api(`/api/listings/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) });
+        TG.toast(`Listing ${id} updated.`, "success");
+      } else {
+        await TG.api("/api/listings", { method: "POST", body: JSON.stringify(payload) });
+        TG.toast("New listing added to inventory.", "success");
+      }
+      TG.closeModal("listing-modal");
+      loadInventory();
+      loadStats();
+    } catch (err) {
+      TG.toast(err.message, "error");
+    }
+  });
+
+  document.getElementById("sns-broadcast-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const data = await TG.api("/api/admin/sns/broadcast", {
+        method: "POST",
+        body: JSON.stringify({
+          subject: document.getElementById("bcast-subject").value.trim(),
+          message: document.getElementById("bcast-message").value.trim(),
+        }),
+      });
+      TG.toast(data.message, "success");
+      e.target.reset();
+      loadStats();
+    } catch (err) {
+      TG.toast(err.message, "error");
+    }
+  });
+
+  loadStats();
+  loadInventory();
+  loadAllBookings();
+})();
+</script>
+{% endblock %}

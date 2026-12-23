@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Search Travel — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
+      <div>
+        <p class="section-kicker" style="margin-bottom:4px;">Unified Search</p>
+        <h1 class="serif" style="font-size:clamp(1.65rem, 2.8vw, 2.1rem);">Compare flights, trains, buses &amp; hotels</h1>
+      </div>
+      <div class="mode-tabs" style="border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg); padding:2px;">
+        {% for m, label in [('all', 'All'), ('flight', 'Flights'), ('train', 'Trains'), ('bus', 'Buses'), ('hotel', 'Hotels')] %}
+          <button type="button" class="mode-tab filter-mode-btn {% if initial_mode == m %}active{% endif %}" data-filter-mode="{{ m }}" style="padding:9px 14px; font-size:0.86rem;">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <form id="search-top-form" style="display:grid; grid-template-columns:1fr 1fr 0.9fr 0.65fr auto; gap:10px; align-items:end;">
+      <div class="field" id="s-origin-wrap">
+        <label for="s-origin">From</label>
+        <input id="s-origin" class="input" list="search-cities" value="{{ initial_origin }}" placeholder="Any origin">
+      </div>
+      <div class="field">
+        <label for="s-dest">To / City</label>
+        <input id="s-dest" class="input" list="search-cities" value="{{ initial_destination }}" placeholder="Any destination">
+      </div>
+      <div class="field">
+        <label for="s-date">Travel / Check-in</label>
+        <input id="s-date" type="date" class="input" value="{{ initial_date }}">
+      </div>
+      <div class="field">
+        <label for="s-guests">Guests</label>
+        <select id="s-guests" class="select">
+          {% for n in range(1, 7) %}
+            <option value="{{ n }}" {% if initial_guests == n|string %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-accent" id="s-submit-btn" style="height:44px;">Update Search</button>
+    </form>
+
+    <datalist id="search-cities">
+      {% for city in cities %}
+        <option value="{{ city }}">
+      {% endfor %}
+    </datalist>
+  </div>
+</section>
+
+<div class="container search-layout">
+  <!-- Filter Sidebar -->
+  <aside class="filter-panel" aria-label="Filters">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:1rem;">Refine Results</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters">Reset</button>
+    </div>
+
+    <div class="filter-group">
+      <h4>Keyword</h4>
+      <input type="text" id="f-keyword" class="input" placeholder="Operator, train #, resort...">
+    </div>
+
+    <div class="filter-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h4 style="margin:0;">Max Fare</h4>
+        <span class="mono" style="font-size:0.84rem; font-weight:600; color:var(--teal);" id="f-price-label">₹10,000</span>
+      </div>
+      <input type="range" id="f-max-price" min="500" max="10000" step="250" value="10000" style="width:100%; accent-color:var(--teal);">
+    </div>
+
+    <div class="filter-group">
+      <h4>Minimum Rating</h4>
+      <select id="f-rating" class="select">
+        <option value="">Any rating</option>
+        <option value="4.8">4.8 ★ and above</option>
+        <option value="4.6">4.6 ★ and above</option>
+        <option value="4.4">4.4 ★ and above</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <h4>Quick Tips</h4>
+      <p class="muted" style="font-size:0.83rem; margin:0; line-height:1.5;">
+        Every fare shown is live from the Travel Go database. Select an option to pick seats or room type and apply promo codes like <span class="mono" style="color:var(--coral-dark);">TRAVELGO10</span>.
+      </p>
+    </div>
+  </aside>
+
+  <!-- Results Column -->
+  <section aria-live="polite">
+    <div class="results-toolbar">
+      <div id="results-count" class="muted" style="font-size:0.92rem;">Loading available travel options...</div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label for="f-sort" class="muted" style="font-size:0.84rem; font-weight:600;">Sort by</label>
+        <select id="f-sort" class="select" style="width:auto; min-height:38px; padding:6px 12px;">
+          <option value="recommended">Recommended</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="rating">Highest Rated</option>
+          <option value="duration">Shortest Duration</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="results-list" class="results-list"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  let currentMode = "{{ initial_mode }}";
+  const checkoutDefault = "{{ initial_checkout }}";
+  const listEl = document.getElementById("results-list");
+  const countEl = document.getElementById("results-count");
+  const originEl = document.getElementById("s-origin");
+  const originWrap = document.getElementById("s-origin-wrap");
+  const destEl = document.getElementById("s-dest");
+  const dateEl = document.getElementById("s-date");
+  const guestsEl = document.getElementById("s-guests");
+  const keywordEl = document.getElementById("f-keyword");
+  const priceEl = document.getElementById("f-max-price");
+  const priceLabel = document.getElementById("f-price-label");
+  const ratingEl = document.getElementById("f-rating");
+  const sortEl = document.getElementById("f-sort");
+
+  function syncModeUI() {
+    document.querySelectorAll(".filter-mode-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-filter-mode") === currentMode);
+    });
+    originWrap.style.opacity = currentMode === "hotel" ? "0.45" : "1";
+  }
+
+  function renderCard(item) {
+    const isHotel = item.mode === "hotel";
+    const dateVal = dateEl.value || item.date;
+    const guestsVal = guestsEl.value || "1";
+    const bookUrl = `/book/${encodeURIComponent(item.listing_id)}?date=${encodeURIComponent(dateVal)}&checkout=${encodeURIComponent(checkoutDefault)}&guests=${encodeURIComponent(guestsVal)}`;
+    const amenities = (item.amenities || []).slice(0, 4).map(
+      (a) => `<span class="amenity-chip">${TG.escapeHtml(a)}</span>`
+    ).join("");
+
+    const scheduleBlock = isHotel
+      ? `<div class="schedule-city" style="font-size:0.9rem; color:var(--ink-secondary);">${TG.escapeHtml(item.location_detail)} · ${TG.escapeHtml(item.departure_time)}</div>`
+      : `<div class="result-schedule">
+          <div>
+            <div class="schedule-time">${TG.escapeHtml(item.departure_time)}</div>
+            <div class="schedule-city">${TG.escapeHtml(item.origin)}</div>
+          </div>
+          <div class="schedule-line">${TG.escapeHtml(item.duration)}<br><span>${TG.escapeHtml(item.stops || "")}</span></div>
+          <div>
+            <div class="schedule-time">${TG.escapeHtml(item.arrival_time)}</div>
+            <div class="schedule-city">${TG.escapeHtml(item.destination)}</div>
+          </div>
+        </div>`;
+
+    return `
+      <article class="result-card">
+        <div class="result-media">
+          <img src="${TG.escapeHtml(item.image)}" alt="${TG.escapeHtml(item.title)}" loading="lazy">
+          ${item.badge ? `<span class="result-badge">${TG.escapeHtml(item.badge)}</span>` : ""}
+        </div>
+        <div class="result-main">
+          <div class="result-top">
+            <span class="tag tag-${TG.escapeHtml(item.mode)}">${TG.escapeHtml(TG.modeLabel(item.mode))}</span>
+            <span class="mono muted" style="font-size:0.78rem;">${TG.escapeHtml(item.code)}</span>
+            <span class="muted" style="font-size:0.82rem;">· ${TG.escapeHtml(item.category)}</span>
+          </div>
+          <h3 style="font-size:1.12rem;">${TG.escapeHtml(item.title)}</h3>
+          ${scheduleBlock}
+          <div class="amenity-row">${amenities}</div>
+        </div>
+        <div class="result-cta">
+          <div>
+            <span class="rating-pill">★ ${TG.escapeHtml(item.rating)} <span class="muted" style="font-weight:400;">(${item.reviews_count})</span></span>
+            <div class="muted" style="font-size:0.78rem; margin-top:4px;">${item.seats_available} ${isHotel ? "rooms" : "seats"} left</div>
+          </div>
+          <div>
+            <div class="price-amount" style="font-size:1.35rem;">${TG.formatINR(item.price)}</div>
+            <span class="price-unit" style="margin-bottom:10px;">${isHotel ? "per night + taxes" : "per traveller + taxes"}</span>
+            <a href="${bookUrl}" class="btn btn-primary btn-sm">Select &amp; Book</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  async function loadResults() {
+    listEl.innerHTML = `<div class="empty-state"><span class="spinner" style="color:var(--teal);"></span><p style="margin:12px auto 0;">Searching live availability...</p></div>`;
+    const params = new URLSearchParams();
+    params.set("mode", currentMode);
+    if (originEl.value.trim() && currentMode !== "hotel") params.set("origin", originEl.value.trim());
+    if (destEl.value.trim()) params.set("destination", destEl.value.trim());
+    if (keywordEl.value.trim()) params.set("q", keywordEl.value.trim());
+    if (priceEl.value) params.set("max_price", priceEl.value);
+    if (ratingEl.value) params.set("min_rating", ratingEl.value);
+    params.set("guests", guestsEl.value || "1");
+    params.set("sort", sortEl.value);
+
+    try {
+      const data = await TG.api("/api/listings?" + params.toString());
+      countEl.textContent = `${data.count} ${data.count === 1 ? "option" : "options"} available`;
+      if (!data.listings.length) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <h3>No matching trips found</h3>
+            <p>Try widening your price range, switching travel mode, or clearing the origin/destination filter.</p>
+            <button type="button" class="btn btn-outline" id="empty-reset-btn">Clear all filters</button>
+          </div>`;
+        document.getElementById("empty-reset-btn").addEventListener("click", resetFilters);
+        return;
+      }
+      listEl.innerHTML = data.listings.map(renderCard).join("");
+    } catch (err) {
+      countEl.textContent = "Unable to load results";
+      listEl.innerHTML = `<div class="alert-inline error">${TG.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function resetFilters() {
+    currentMode = "all";
+    originEl.value = "";
+    destEl.value = "";
+    keywordEl.value = "";
+    priceEl.value = "10000";
+    priceLabel.textContent = TG.formatINR(10000);
+    ratingEl.value = "";
+    sortEl.value = "recommended";
+    syncModeUI();
+    loadResults();
+  }
+
+  document.querySelectorAll(".filter-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentMode = btn.getAttribute("data-filter-mode");
+      syncModeUI();
+      loadResults();
+    });
+  });
+
+  document.getElementById("search-top-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadResults();
+  });
+
+  priceEl.addEventListener("input", () => {
+    priceLabel.textContent = TG.formatINR(priceEl.value);
+  });
+  priceEl.addEventListener("change", loadResults);
+  ratingEl.addEventListener("change", loadResults);
+  sortEl.addEventListener("change", loadResults);
+  let debounceTimer;
+  keywordEl.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(loadResults, 250);
+  });
+  document.getElementById("btn-reset-filters").addEventListener("click", resetFilters);
+
+  syncModeUI();
+  loadResults();
+})();
+</script>
+{% endblock %}

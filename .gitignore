@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Environment & local secrets (never commit credentials)
+.env
+.env.local
+
+# Local demo runtime data (keep template or ignore modified state as desired)
+*.log
+instance/*.tmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment dotfiles in workspace root
+.android/
+.cache/
+.gemini/
+.gradle/
+.bashrc
+.bash_logout
+.profile
+.ssh/
+.config/
+.local/
+

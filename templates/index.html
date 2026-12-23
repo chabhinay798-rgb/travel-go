@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Travel Go — Book Flights, Trains, Buses & Hotels in One Place{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <img src="{{ url_for('static', filename='images/hero-coast.jpg') }}" alt="Aerial view of coastal hills and turquoise ocean bay in India" class="hero-bg">
+  <div class="hero-overlay"></div>
+  <div class="container">
+    <div class="hero-content">
+      <p class="hero-eyebrow">One Platform · Four Travel Modes · Instant Alerts</p>
+      <h1 class="hero-title">Every journey, booked from one quiet place.</h1>
+      <p class="hero-subtitle">
+        Search and book flights, trains, luxury buses, and boutique hotels without hopping across tabs. Every confirmation, update, and cancellation delivers an instant notification powered by AWS.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Floating Unified Multi-Modal Search Bar -->
+<div class="container search-dock-wrap">
+  {% if not_found_message %}
+    <div class="alert-inline error" style="margin-bottom:14px;">{{ not_found_message }}</div>
+  {% endif %}
+  <div class="search-dock">
+    <div class="mode-tabs" role="tablist" aria-label="Travel mode">
+      <button type="button" class="mode-tab active" data-mode="flight" id="tab-flight" role="tab">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        Flights
+      </button>
+      <button type="button" class="mode-tab" data-mode="train" id="tab-train" role="tab">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>
+        Trains
+      </button>
+      <button type="button" class="mode-tab" data-mode="bus" id="tab-bus" role="tab">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+        Buses
+      </button>
+      <button type="button" class="mode-tab" data-mode="hotel" id="tab-hotel" role="tab">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg>
+        Hotels
+      </button>
+    </div>
+
+    <form id="hero-search-form" novalidate>
+      <input type="hidden" id="hero-mode-input" value="flight">
+      <div class="search-form-grid">
+        <div class="field" id="hero-origin-field">
+          <label for="hero-origin">From</label>
+          <input type="text" id="hero-origin" class="input" list="indian-cities" placeholder="Mumbai, Delhi, Bengaluru...">
+        </div>
+
+        <div class="field">
+          <label for="hero-destination" id="hero-dest-label">To</label>
+          <input type="text" id="hero-destination" class="input" list="indian-cities" placeholder="Goa, Jaipur, Kochi...">
+        </div>
+
+        <div class="field">
+          <label for="hero-date" id="hero-date-label">Departure</label>
+          <input type="date" id="hero-date" class="input" value="{{ default_date }}">
+        </div>
+
+        <div class="field hidden" id="hero-checkout-field">
+          <label for="hero-checkout">Check-out</label>
+          <input type="date" id="hero-checkout" class="input" value="{{ default_checkout }}">
+        </div>
+
+        <div class="field">
+          <label for="hero-guests" id="hero-guests-label">Travellers</label>
+          <select id="hero-guests" class="select">
+            <option value="1">1 Guest</option>
+            <option value="2">2 Guests</option>
+            <option value="3">3 Guests</option>
+            <option value="4">4 Guests</option>
+            <option value="5">5 Guests</option>
+            <option value="6">6 Guests</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-lg search-submit" id="hero-search-btn">
+          Search
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <datalist id="indian-cities">
+      <option value="Mumbai">
+      <option value="Delhi">
+      <option value="Bengaluru">
+      <option value="Goa">
+      <option value="Jaipur">
+      <option value="Kochi">
+      <option value="Udaipur">
+      <option value="Shimla">
+      <option value="Hyderabad">
+    </datalist>
+
+    <div class="quick-routes">
+      <span>Popular searches:</span>
+      <a href="{{ url_for('search_page', mode='flight', origin='Mumbai', destination='Goa') }}" class="quick-route-link">Mumbai → Goa Flight</a>
+      <a href="{{ url_for('search_page', mode='train', origin='Delhi', destination='Jaipur') }}" class="quick-route-link">Delhi → Jaipur Train</a>
+      <a href="{{ url_for('search_page', mode='bus', origin='Mumbai', destination='Goa') }}" class="quick-route-link">Mumbai → Goa Sleeper Bus</a>
+      <a href="{{ url_for('search_page', mode='hotel', destination='Udaipur') }}" class="quick-route-link">Udaipur Lake Hotels</a>
+    </div>
+  </div>
+</div>
+
+<!-- Popular Destinations -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Curated Regions</p>
+        <h2 class="section-title">Destinations worth lingering in</h2>
+      </div>
+      <a href="{{ url_for('search_page', mode='all') }}" class="btn btn-outline btn-sm">Explore all routes</a>
+    </div>
+
+    <div class="dest-grid">
+      {% for dest in destinations %}
+        <a href="{{ url_for('search_page', mode='all', destination=dest.city) }}" class="dest-card">
+          <img src="{{ dest.image }}" alt="{{ dest.city }} — {{ dest.state }}" loading="lazy">
+          <div class="dest-card-overlay">
+            <div class="dest-meta">
+              <span class="dest-city">{{ dest.city }}</span>
+              <span class="dest-price">from ₹{{ "{:,}".format(dest.starting_price) }}</span>
+            </div>
+            <p class="dest-tagline">{{ dest.tagline }}</p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Options Across All 4 Modes -->
+<section class="section-tight" style="background: var(--bg-subtle); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Across All Modes</p>
+        <h2 class="section-title">Popular departures &amp; stays</h2>
+      </div>
+      <a href="{{ url_for('search_page', mode='all') }}" class="btn btn-primary btn-sm">Compare everything</a>
+    </div>
+
+    <div class="deals-grid">
+      {% for item in featured_listings %}
+        <article class="deal-card">
+          <div class="deal-media">
+            <img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">
+          </div>
+          <div class="deal-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="tag tag-{{ item.mode }}">{{ item.mode }}</span>
+              <span class="rating-pill">★ {{ item.rating }}</span>
+            </div>
+            <h3 class="deal-title">{{ item.title }}</h3>
+            <p class="deal-route">
+              {% if item.mode == 'hotel' %}
+                {{ item.location_detail }}
+              {% else %}
+                {{ item.origin }} → {{ item.destination }} · {{ item.duration }}
+              {% endif %}
+            </p>
+            <div class="deal-footer">
+              <div>
+                <span class="price-amount">₹{{ "{:,}".format(item.price) }}</span>
+                <span class="price-unit">{% if item.mode == 'hotel' %}per night{% else %}per seat{% endif %}</span>
+              </div>
+              <a href="{{ url_for('booking_page', listing_id=item.listing_id, date=item.date) }}" class="btn btn-outline btn-sm">Book</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Promo Codes -->
+<section class="section-tight">
+  <div class="container">
+    <div class="section-head" style="margin-bottom:20px;">
+      <div>
+        <p class="section-kicker">Instant Savings</p>
+        <h2 class="section-title" style="font-size:1.55rem;">Apply a code at checkout</h2>
+      </div>
+    </div>
+    <div class="promo-strip">
+      {% for promo in promos %}
+        <div class="promo-card">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">{{ promo.description }}</div>
+            <div class="muted" style="font-size:0.8rem; margin-top:3px;">Min. base fare ₹{{ "{:,}".format(promo.min_amount) }}</div>
+          </div>
+          <button type="button" class="promo-code-box" data-copy-promo="{{ promo.code }}" title="Click to copy">{{ promo.code }}</button>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- AWS Cloud Architecture Showcase -->
+<section class="arch-section">
+  <div class="container">
+    <div style="max-width:640px;">
+      <p style="font-size:0.78rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#F4C7B2; margin:0 0 8px;">Built on AWS</p>
+      <h2 class="serif" style="color:#fff; font-size:clamp(1.7rem, 3vw, 2.3rem); margin-bottom:10px;">Scalable infrastructure, quiet reliability</h2>
+      <p style="color:rgba(255,255,255,0.82); margin:0;">
+        Travel Go is architected for zero hardcoded credentials, fast NoSQL queries during booking peaks, and immediate email notifications on every trip event.
+      </p>
+    </div>
+
+    <div class="arch-grid">
+      <div class="arch-card">
+        <span class="mono" style="color:#F4C7B2; font-size:0.8rem;">01 · DATABASE</span>
+        <h3>Amazon DynamoDB</h3>
+        <p>Four purpose-built tables store travellers, multi-modal inventory, bookings with seat tracking, and alert history with millisecond reads.</p>
+      </div>
+      <div class="arch-card">
+        <span class="mono" style="color:#F4C7B2; font-size:0.8rem;">02 · ALERTS</span>
+        <h3>Amazon SNS</h3>
+        <p>Publishes real-time email alerts the moment a traveller registers, confirms a trip, reschedules dates, or cancels with refund estimates.</p>
+      </div>
+      <div class="arch-card">
+        <span class="mono" style="color:#F4C7B2; font-size:0.8rem;">03 · SECURITY</span>
+        <h3>AWS IAM Roles</h3>
+        <p>Uses least-privilege EC2 instance profiles and Boto3's default credential chain—never hardcoded access keys or frontend secrets.</p>
+      </div>
+      <div class="arch-card">
+        <span class="mono" style="color:#F4C7B2; font-size:0.8rem;">04 · HOSTING</span>
+        <h3>Amazon EC2</h3>
+        <p>Single-file Flask WSGI backend served with Gunicorn on EC2, paired with a seamless Local Demo Mode when running offline.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
