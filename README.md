@@ -6,14 +6,17 @@
 
 ## Application Preview
 
-\<p align="center">
-&#x20; \<img src="docs/screenshots/travel-go-homepage.png" alt="Travel Go Homepage" width="100%">
-\</p>
+<p align="center">
+  <img
+    src="docs/screenshots/travel-go-homepage.png"
+    alt="Travel Go Homepage"
+    width="100%"
+  />
+</p>
 
-\<p align="center">
-&#x20; \<em>Travel Go — Unified Multi-Modal Travel Booking Platform\</em>
-\</p>
-
+<p align="center">
+  <em>Travel Go – Unified Multi-Modal Travel Booking Platform</em>
+</p>
 ---
 
 ## 1. Project Overview
